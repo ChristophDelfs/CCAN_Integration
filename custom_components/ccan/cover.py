@@ -186,6 +186,8 @@ class CCAN_Cover(CoverEntity):
         return None
 
     def set_initial_cover_position(self, value):
+        value = 100 - value
+
         if 0 < value < 100:
             self._position = value
         if value == 100:
