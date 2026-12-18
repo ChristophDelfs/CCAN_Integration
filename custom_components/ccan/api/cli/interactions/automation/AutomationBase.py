@@ -284,7 +284,7 @@ class AutomationBase:
             try:
                 result = BroadcastConfigurationInformation(
                     self._connector,
-                    0.1,  # self._platform_configuration["RESPONSE_WAITING_TIME"],
+                    0.2,  # self._platform_configuration["RESPONSE_WAITING_TIME"],
                     1,
                 ).do()
             except CCAN_Error as ex:
