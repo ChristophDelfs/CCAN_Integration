@@ -245,8 +245,13 @@ class CCAN_Coordinator(DataUpdateCoordinator):
         for entity in self._registered_entities:
             if self._stop_event.is_set():
                 return
-            for variable, method in entity.get_variables():
-                method(self.ha_library.get_variable_value(entity.device, variable, 1))             
+            for variable, method in entity.get_variables():    
+                try:
+                    method(self.ha_library.get_variable_value(entity.device, variable, 0.2))             
+                except TimeoutError:
+                    method(self.ha_library.get_variable_value(entity.device, variable, 0.2))      
+               
+                
 
         self.initialized = True
 
