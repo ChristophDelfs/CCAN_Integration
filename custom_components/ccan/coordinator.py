@@ -246,8 +246,7 @@ class CCAN_Coordinator(DataUpdateCoordinator):
             if self._stop_event.is_set():
                 return
             for variable, method in entity.get_variables():
-                method(self.ha_library.get_variable_value(entity.device, variable, 0.5))
-                time.sleep(0.1)
+                method(self.ha_library.get_variable_value(entity.device, variable, 1))             
 
         self.initialized = True
 
