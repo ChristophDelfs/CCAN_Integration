@@ -263,19 +263,19 @@ class CCAN_Coordinator(DataUpdateCoordinator):
             if not self._stop_event.is_set():
                 self.initialized = True
                 
-def _fetch_variable_with_retry(self, device, variable, timeout=1.0, retries=2):
-    for attempt in range(retries + 1):
-        if self._stop_event.is_set():
-            return None
-        try:
-            return self.ha_library.get_variable_value(device, variable, timeout)
-        except (TimeoutError, CCAN_Error) as err:
-            if attempt == retries:
-                _LOGGER.warning(
-                    "Could not initialize %s (%s): %s", device, variable, err
-                )
+    def _fetch_variable_with_retry(self, device, variable, timeout=1.0, retries=2):
+        for attempt in range(retries + 1):
+            if self._stop_event.is_set():
                 return None
-            time.sleep(0.2 * (attempt + 1))
+            try:
+                return self.ha_library.get_variable_value(device, variable, timeout)
+            except (TimeoutError, CCAN_Error) as err:
+                if attempt == retries:
+                    _LOGGER.warning(
+                        "Could not initialize %s (%s): %s", device, variable, err
+                    )
+                    return None
+                time.sleep(0.2 * (attempt + 1))
 
     def create_entity_name(self, domain, location, name):
         entity_id = domain + "." + location.lstrip("_") + "_" + name
