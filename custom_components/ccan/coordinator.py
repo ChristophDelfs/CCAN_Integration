@@ -237,23 +237,45 @@ class CCAN_Coordinator(DataUpdateCoordinator):
 
     def initialize_entity_state(self):
         """Trigger that all devices respond with their state."""
-        # wait for all devices being registered and CCAN read thead is listening:
         type_count = self.ha_library.get_number_of_device_types()
+        deadline = time.monotonic() + 30.0
+    
         while self.initialize_count != type_count:
-            time.sleep(1)
-
-        for entity in self._registered_entities:
-            if self._stop_event.is_set():
+            if self._stop_event.is_set() or time.monotonic() > deadline:
                 return
-            for variable, method in entity.get_variables():    
-                try:
-                    method(self.ha_library.get_variable_value(entity.device, variable, 0.2))             
-                except TimeoutError:
-                    method(self.ha_library.get_variable_value(entity.device, variable, 0.2))      
-               
+            time.sleep(1)
+    
+        try:
+            for entity in list(self._registered_entities):
+                if self._stop_event.is_set():
+                    return
+    
+                for variable, method in entity.get_variables():
+                    if self._stop_event.is_set():
+                        return
+    
+                    value = self._fetch_variable_with_retry(
+                        entity.device, variable, timeout=1.0, retries=2
+                    )
+                    if value is not None:
+                        method(value)
+        finally:
+            if not self._stop_event.is_set():
+                self.initialized = True
                 
-
-        self.initialized = True
+def _fetch_variable_with_retry(self, device, variable, timeout=1.0, retries=2):
+    for attempt in range(retries + 1):
+        if self._stop_event.is_set():
+            return None
+        try:
+            return self.ha_library.get_variable_value(device, variable, timeout)
+        except (TimeoutError, CCAN_Error) as err:
+            if attempt == retries:
+                _LOGGER.warning(
+                    "Could not initialize %s (%s): %s", device, variable, err
+                )
+                return None
+            time.sleep(0.2 * (attempt + 1))
 
     def create_entity_name(self, domain, location, name):
         entity_id = domain + "." + location.lstrip("_") + "_" + name
