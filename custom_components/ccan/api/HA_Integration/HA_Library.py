@@ -78,9 +78,12 @@ class HA_Library:
                 my_delta, "VARIABLE_SERVICE::GET_RESULT()"
             )
             parameters = received_event.get_parameter_values()
-            if parameters[0] == variable_id:
-                # print(f"Variable {my_variable_name}: {parameters[1]}")
-                return parameters[1]
+            try:
+                if parameters[0] == variable_id:
+                    # print(f"Variable {my_variable_name}: {parameters[1]}")
+                    return parameters[1]
+            except TypeError:
+                pass
 
     def get_device_parameter_value(self, my_device, my_parameter_name):
         parameters = my_device.get_description_list("PARAMETER")

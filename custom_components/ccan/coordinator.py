@@ -45,8 +45,9 @@ from api.connect.Connector import Connector
 from api.cli.interactions.automation.AutomationBase import AutomationBase
 from api.HA_Integration.HA_Library import HA_Library
 
-_LOGGER = logging.getLogger(__name__)
 
+
+_LOGGER = logging.getLogger(__name__)
 
 class CCAN_Coordinator(DataUpdateCoordinator):
     """Coordinator for CCAN integration"""
@@ -244,9 +245,11 @@ class CCAN_Coordinator(DataUpdateCoordinator):
             if self._stop_event.is_set() or time.monotonic() > deadline:
                 return
             time.sleep(1)
-    
+
+        count = 0
         try:
             for entity in list(self._registered_entities):
+                count +=1
                 if self._stop_event.is_set():
                     return
     

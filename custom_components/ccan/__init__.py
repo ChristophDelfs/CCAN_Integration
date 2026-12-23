@@ -6,6 +6,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 import logging
 
+import debugpy
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -15,6 +17,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import DOMAIN
 from .coordinator import CCAN_Coordinator
+from pyccan.src.ccan_platform.utils.config_path import ConfigPath
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -27,6 +30,7 @@ PLATFORMS: list[Platform] = [
     Platform.SWITCH,
 ]
 
+ConfigPath.set_config_dir(ConfigPath.defaults_dir())
 
 @dataclass
 class RuntimeData:

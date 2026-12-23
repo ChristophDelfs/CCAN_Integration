@@ -5,6 +5,7 @@ import threading
 from pathlib import Path
 
 from .UDP_Client import UDP_Client
+from .TCP_Client import TCP_Client
 from api.base.LocateFile import locateFile
 from api.events.EventResolver import EventResolver
 from api.resolver.ResolverError import ResolverError
@@ -42,7 +43,7 @@ class Connector:
         self._filename: str = None
         self._ftp_services = None
 
-        self._udp_client = UDP_Client(self._server_address)
+        self._udp_client = TCP_Client(self._server_address) # UDP_Client(self._server_address)
         self._udp_client.set_client_ccan_address(PlatformDefaults.INVALID_CCAN_ADDRESS)
 
         self._update_hooks = []

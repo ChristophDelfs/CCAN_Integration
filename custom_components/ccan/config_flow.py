@@ -24,6 +24,8 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .coordinator import CCAN_Coordinator
 from .const import DEFAULT_SCAN_INTERVAL, DOMAIN, MIN_SCAN_INTERVAL
+from pyccan.src.ccan_platform.utils.config_path import ConfigPath
+
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -34,6 +36,7 @@ STEP_CCAN_DATA_SCHEMA = vol.Schema(
         vol.Required(CONF_PORT, description={"suggested_value": 6020}): int,
     }
 )
+
 
 
 async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, Any]:
@@ -63,6 +66,8 @@ class CCANConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
     _input_data: dict[str, Any]
+
+    ConfigPath('defaults')
 
     @staticmethod
     @callback
