@@ -8,9 +8,10 @@
   "dependencies": [],
   "documentation": "https://github.com/ChristophDelfs/CCAN_Integration/wiki",
   "issue_tracker": "https://github.com/ChristophDelfs/CCAN_Integration/issues",
-  "requirements": ["jsonschema", "lark", "aiofiles"],
+  "requirements": ["jsonschema", "lark", "aiofiles",
+                   "pyccan @ https://github.com/ChristophDelfs/PyCCAN/archive/refs/tags/v0.1.0.zip"],
   "single_config_entry": false,
   "integration_type": "hub",
-  "version": "0.0.1"
+  "version": "0.1.0"
 }
 

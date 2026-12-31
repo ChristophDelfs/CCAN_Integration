@@ -83,7 +83,7 @@ class HA_Library:
                     # print(f"Variable {my_variable_name}: {parameters[1]}")
                     return parameters[1]
             except TypeError:
-                pass
+                raise TimeoutError
 
     def get_device_parameter_value(self, my_device, my_parameter_name):
         parameters = my_device.get_description_list("PARAMETER")
