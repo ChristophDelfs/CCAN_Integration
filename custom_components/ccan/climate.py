@@ -211,7 +211,7 @@ class CCAN_Climate(ClimateEntity):
         ]
 
     @property
-    def current_temperature(self) -> int | None:
+    def native_current_temperature(self) -> int | None:
         """Return current temperature."""
         return self._current_temperature
 
@@ -273,15 +273,15 @@ class CCAN_Climate(ClimateEntity):
         return 26
 
     @property
-    def target_temperature_high(self) -> int | None:
+    def native_target_temperature_high(self) -> int | None:
         return 26
 
     @property
-    def target_temperature_low(self) -> int | None:
+    def native_target_temperature_low(self) -> int | None:
         return 17
 
     @property
-    def target_temperature(self) -> int | None:
+    def native_target_temperature(self) -> int | None:
         """Return target temperature."""
         return self._target_temperature
 
