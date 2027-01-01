@@ -216,11 +216,11 @@ class CCAN_Climate(ClimateEntity):
         return self._current_temperature
 
     def set_heating_state_on(self, **kwargs: Any):
-        print("Heizung jetzt eingeschaltet.")
+        _LOGGER.debug("Heating is switched ON now.")
         self.set_heating_state(True)
 
     def set_heating_state_off(self, **kwargs: Any):
-        print("Heizung jetzt aus.")
+        _LOGGER.debug("Heating is switched OFF now.")
         self.set_heating_state(False)
 
     def set_heating_state(self, my_state):
@@ -228,11 +228,11 @@ class CCAN_Climate(ClimateEntity):
         self.update_hvac_mode()
 
     def set_heating_is_passive(self, **kwargs: Any):
-        print("Heizung im passiven MOdus")
+        _LOGGER.debug("Heating is PASSIVE now.")
         self.set_heating_active_state(False)
 
     def set_heating_is_active(self, **kwargs: Any):
-        print("Heizung ist im aktiven Zustand")
+        _LOGGER.debug("Heating is ACTIVE now.")
         self.set_heating_active_state(True)
 
     def set_heating_active_state(self, my_state):
@@ -245,7 +245,7 @@ class CCAN_Climate(ClimateEntity):
 
     def update_hvac_mode(self):
         if self._heating_control_on is None or self._heating_is_active is None:
-            return None
+            return
 
         if not self._heating_control_on:
             self._hvac_mode = HVACMode.OFF
@@ -257,10 +257,10 @@ class CCAN_Climate(ClimateEntity):
             self._hvac_mode = HVACMode.AUTO
 
         self.schedule_update_ha_state()
-        print("Ermittelter HVAC_MODE = ", str(self._hvac_mode))
+        _LOGGER.debug(f"Ermittelter HVAC_MODE = {self._hvac_mode}.")
 
     def set_new_target_temperature(self, value):
-        print("new target temeprature received:", value)
+        _LOGGER.debug(f"new target temperature received: {value}.")
         self._target_temperature = value
         self.update_hvac_mode()
 
@@ -292,8 +292,7 @@ class CCAN_Climate(ClimateEntity):
 
     @property
     def available(self) -> bool:
-        """Return the availability of the entity."""
-        print(self._enabled, self._current_temperature)
+        """Return the availability of the entity."""       
         return self._enabled and self._current_temperature is not None
 
     def set_current_temperature(self, value):
@@ -320,12 +319,12 @@ class CCAN_Climate(ClimateEntity):
 
     async def async_turn_off(self) -> None:
         """Turn off."""
-        print("Turning off")
+        _LOGGER.debug("Turning Heating OFF.")
         await asyncio.to_thread(self.ha_library.send, self.device, "TURN_OFF")
 
     async def async_turn_on(self) -> None:
         """Turn on."""
-        print("Turning on..")
+        _LOGGER.debug("Turning Heating ON.")
         await asyncio.to_thread(self.ha_library.send, self.device, "TURN_ON")
 
     # @property

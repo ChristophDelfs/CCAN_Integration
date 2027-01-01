@@ -1,34 +1,39 @@
-"""Climate device for CCM15 coordinator."""
+"""Binary sensor for CCAN."""
 
-import asyncio
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Final, cast
 import logging
-from typing import Any
 
-from homeassistant.components.climate import (
-    FAN_AUTO,
-    FAN_HIGH,
-    FAN_LOW,
-    FAN_MEDIUM,
-    SWING_OFF,
-    SWING_ON,
-    ClimateEntity,
-    ClimateEntityFeature,
-    HVACMode,
+from homeassistant.components.binary_sensor import (
+    # DOMAIN as BINARY_SENSOR_PLATFORM,
+    BinarySensorDeviceClass,
+    BinarySensorEntity,
+    BinarySensorEntityDescription,
 )
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import (
-    ATTR_TEMPERATURE,
-    PRECISION_HALVES,
-    UnitOfTemperature,
-)
+from homeassistant.const import STATE_ON, EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
+
+from .const import DOMAIN
+
+from homeassistant.helpers.device_registry import DeviceInfo
+from .coordinator import CCAN_Coordinator
+from homeassistant.config_entries import ConfigEntry
 
 from .api.base.PlatformDefaults import PlatformDefaults
 from .api.resolver.ResolverElements import ResolvedHomeAssistantDeviceInstance
-from .const import DOMAIN
-from .coordinator import CCAN_Coordinator
+
+
+@dataclass
+class CCAN_BinarySensor_Description:
+    manufacturer: str
+    device_class: BinarySensorDeviceClass
+    entity_category: EntityCategory
+    quantity_on_hand: int = 0
+
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -41,122 +46,76 @@ async def async_setup_entry(
     """Set up all climate."""
     coordinator: CCAN_Coordinator = hass.data[DOMAIN][config_entry.entry_id].coordinator
 
-    climates: list[CCAN_Climate] = [
-        CCAN_Climate(coordinator, device)
-        for device in coordinator.ha_library.get_devices("HA_CLIMATE")
+    window_sensors: list[CCAN_WindowSensor] = [
+        CCAN_WindowSensor(coordinator, device)
+        for device in coordinator.ha_library.get_devices("HA_BINARY_SENSOR_WINDOW")
     ]
 
-    if len(climates) > 0:
+    door_sensors: list[CCAN_DoorSensor] = [
+        CCAN_DoorSensor(coordinator, device)
+        for device in coordinator.ha_library.get_devices("HA_BINARY_SENSOR_DOOR")
+    ]
+
+    motion_sensors: list[CCAN_MotionSensor] = [
+        CCAN_MotionSensor(coordinator, device)
+        for device in coordinator.ha_library.get_devices("HA_BINARY_SENSOR_MOTION")
+    ]
+
+    button_sensors: list[CCAN_ButtonSensor] = [
+        CCAN_ButtonSensor(coordinator, device)
+        for device in coordinator.ha_library.get_devices("HA_BINARY_SENSOR_BUTTON")
+    ]
+
+    if len(window_sensors) > 0:
         coordinator.initialize_count += 1
 
-    # Add climates to HA:
-    async_add_entities(climates)
-    _LOGGER.info("Added %d heatings", len(climates))
+    if len(door_sensors) > 0:
+        coordinator.initialize_count += 1
+
+    if len(motion_sensors) > 0:
+        coordinator.initialize_count += 1
+
+    if len(button_sensors) > 0:
+        coordinator.initialize_count += 1
+
+    # Add Lights to HA:
+    async_add_entities(window_sensors)
+    _LOGGER.info("Added %d window sensors", len(window_sensors))
+
+    async_add_entities(door_sensors)
+    _LOGGER.info("Added %d door sensors", len(door_sensors))
+
+    async_add_entities(motion_sensors)
+    _LOGGER.info("Added %d motion sensors", len(motion_sensors))
+
+    async_add_entities(button_sensors)
+    _LOGGER.info("Added %d button sensors", len(button_sensors))
 
 
-class CCAN_Climate(ClimateEntity):
-    """Climate device for CCAN based heating."""
-
-    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
-    _attr_has_entity_name = True
-    _attr_target_temperature_step = PRECISION_HALVES
-    _attr_hvac_modes = (
-        HVACMode.OFF,
-        HVACMode.AUTO,
-    )
-    _attr_fan_modes = (FAN_AUTO, FAN_LOW, FAN_MEDIUM, FAN_HIGH)
-    _attr_swing_modes = (SWING_OFF, SWING_ON)
-
-    _attr_supported_features = (
-        ClimateEntityFeature.TURN_OFF
-        | ClimateEntityFeature.TURN_ON
-        | ClimateEntityFeature.TARGET_TEMPERATURE
-    )
-
-    _attr_native_target_temperature_low: float | None = None
-    _attr_native_target_temperature_high: float | None = None
-    _attr_name = None
-    _attr_min_temp = 17
-    _attr_max_temp = 26
-    _enable_turn_on_off_backwards_compatibility = False
+class CCAN_BinarySensorEntity(BinarySensorEntity):
+    """Represent a block binary sensor entity."""
 
     def __init__(
         self, coordinator: CCAN_Coordinator, device: ResolvedHomeAssistantDeviceInstance
     ) -> None:
-        """Create a CCAN climate device."""
-
+        """Create a CCAN Reed Contect device."""
         self.coordinator = coordinator
         self.ha_library = coordinator.ha_library
         self.device = device
 
         self._name = self.ha_library.get_device_parameter_value(device, "name")
-        self._location = self.ha_library.get_device_parameter_value(
-            self.device, "suggested_area"
-        )
 
-        # internal states:
-        self._heating_control_on = None
-        self._heating_is_active = None
-        self._enabled = None
-
-        self._target_temperature = None
-        self._current_temperature = None
-
-        self._hvac_mode = None
-
-        events = self.ha_library.get_symbolic_event(self.device, "ON")
-        for event in events:
-            self.coordinator.add_listening_event(
-                event,
-                self.set_heating_state_on,
-            )
-
-        events = self.ha_library.get_symbolic_event(self.device, "OFF")
-        for event in events:
-            self.coordinator.add_listening_event(
-                event,
-                self.set_heating_state_off,
-            )
-
-        events = self.ha_library.get_symbolic_event(self.device, "ACTIVE")
-        for event in events:
-            self.coordinator.add_listening_event(
-                event,
-                self.set_heating_is_active,
-            )
-
-        events = self.ha_library.get_symbolic_event(self.device, "PASSIVE")
-        for event in events:
-            self.coordinator.add_listening_event(event, self.set_heating_is_passive)
-
-        events = self.ha_library.get_symbolic_event(
-            self.device, "CURRENT_TEMPERATURE_CHANGED"
-        )
-        for event in events:
-            self.coordinator.add_listening_event(
-                event,
-                self.set_current_temperature,
-            )
-
-        events = self.ha_library.get_symbolic_event(
-            self.device, "TARGET_TEMPERATURE_CHANGED"
-        )
-        for event in events:
-            self.coordinator.add_listening_event(
-                event,
-                self.set_new_target_temperature,
-            )
-
+        self._state = None
+        self.add_listeners()
         self.coordinator.register_entity(self)
 
     @property
     def device_info(self) -> DeviceInfo:
         """Return device information."""
-
         return DeviceInfo(
             name=self._name,
             manufacturer="",
-            model="Heizung",
+            model="Binärsensor",
             sw_version="1.0",
             identifiers={
                 (
@@ -172,128 +131,113 @@ class CCAN_Climate(ClimateEntity):
     @property
     def unique_id(self) -> str:
         """Return unique id."""
-        # All entities must have a unique id. Think carefully what you want this to be as
+        # All entities must have a unique id.  Think carefully what you want this to be as
         # changing it later will cause HA to create new entities.
         return f"{DOMAIN}-{self.device.get_name()}"
-
-    def get_variables(self):
-        return [
-            ("CURRENT_TEMPERATURE", self.set_current_temperature),
-            ("TARGET_TEMPERATURE", self.set_new_target_temperature),
-            ("HEATING_ON", self.set_heating_state),
-            ("HEATING_ACTIVE", self.set_heating_active_state),
-            ("HEATING_ENABLED", self.set_enabled_state),
-        ]
-
-    @property
-    def native_current_temperature(self) -> float | None:
-        """Return current temperature."""
-        return self._current_temperature
-
-    def set_heating_state_on(self, **kwargs: Any):
-        print("Heizung jetzt eingeschaltet.")
-        self.set_heating_state(True)
-
-    def set_heating_state_off(self, **kwargs: Any):
-        print("Heizung jetzt aus.")
-        self.set_heating_state(False)
-
-    def set_heating_state(self, my_state):
-        self._heating_control_on = my_state
-        self.update_hvac_mode()
-
-    def set_heating_is_passive(self, **kwargs: Any):
-        print("Heizung im passiven Modus")
-        self.set_heating_active_state(False)
-
-    def set_heating_is_active(self, **kwargs: Any):
-        print("Heizung ist im aktiven Zustand")
-        self.set_heating_active_state(True)
-
-    def set_heating_active_state(self, my_state):
-        self._heating_is_active = my_state
-        self.update_hvac_mode()
-
-    def set_enabled_state(self, my_state):
-        self._enabled = my_state
-        self.update_hvac_mode()
-
-    def update_hvac_mode(self):
-        if self._heating_control_on is None or self._heating_is_active is None:
-            return
-
-        if not self._heating_control_on:
-            self._hvac_mode = HVACMode.OFF
-        else:
-            self._hvac_mode = HVACMode.AUTO
-
-        self.schedule_update_ha_state()
-        print("Ermittelter HVAC_MODE = ", str(self._hvac_mode))
-
-    def set_new_target_temperature(self, value):
-        print("new target temperature received:", value)
-        self._target_temperature = value
-        self.update_hvac_mode()
-
-    @property
-    def min_temp(self) -> float | None:
-        return 17
-
-    @property
-    def max_temp(self) -> float | None:
-        return 26
-
-    @property
-    def native_target_temperature_high(self) -> float | None:
-        return 26
-
-    @property
-    def native_target_temperature_low(self) -> float | None:
-        return 17
-
-    @property
-    def native_target_temperature(self) -> float | None:
-        """Return target temperature."""
-        return self._target_temperature
-
-    @property
-    def hvac_mode(self) -> HVACMode | None:
-        """Return hvac mode."""
-        return self._hvac_mode
 
     @property
     def available(self) -> bool:
         """Return the availability of the entity."""
-        return bool(self._enabled) and self._current_temperature is not None
+        return self._state is not None
 
-    def set_current_temperature(self, value):
-        if -100 < value < 100:
-            self._current_temperature = value
-            self.schedule_update_ha_state()
+    @property
+    def is_on(self) -> bool:
+        """Return true if sensor state is on."""
+        return not self._state
 
-    async def async_set_temperature(self, **kwargs: Any) -> None:
-        """Set the target temperature."""
-        if (temperature := kwargs.get(ATTR_TEMPERATURE)) is not None:
-            self.coordinator.connector.set_destination_address(
-                PlatformDefaults.BROADCAST_CCAN_ADDRESS
+    @property
+    def name(self) -> str:
+        """Return the display name of this sensor."""
+        return self._name
+
+    def set_state(self, value) -> None:
+        self._state = value
+        print(f"Binary Sensor  {self._name} : {self._state}")
+        self.schedule_update_ha_state()
+
+    def set_state_on(self, **kwargs: Any) -> None:
+        self.set_state(True)
+
+    def set_state_off(self, **kwargs: Any) -> None:
+        self.set_state(False)
+
+
+class CCAN_WindowSensor(CCAN_BinarySensorEntity):
+    """Represent a window binary sensor entity."""
+
+    _attr_device_class = BinarySensorDeviceClass.WINDOW
+
+    def add_listeners(self):
+        events = self.ha_library.get_symbolic_event(self.device, "OPEN")
+        for event in events:
+            self.coordinator.add_listening_event(event, self.set_state_off)
+
+        events = self.ha_library.get_symbolic_event(self.device, "CLOSED")
+        for event in events:
+            self.coordinator.add_listening_event(
+                event,
+                self.set_state_on,
             )
-            await asyncio.to_thread(
-                self.ha_library.send, self.device, "SET_TARGET_TEMPERATURE", temperature
+
+    def get_variables(self):
+        return [("STATUS", self.set_state)]
+
+
+class CCAN_DoorSensor(CCAN_BinarySensorEntity):
+    """Represent a door binary sensor entity."""
+
+    _attr_device_class = BinarySensorDeviceClass.DOOR
+
+    def add_listeners(self):
+        events = self.ha_library.get_symbolic_event(self.device, "OPEN")
+        for event in events:
+            self.coordinator.add_listening_event(event, self.set_state_off)
+
+        events = self.ha_library.get_symbolic_event(self.device, "CLOSED")
+        for event in events:
+            self.coordinator.add_listening_event(
+                event,
+                self.set_state_on,
             )
 
-    async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
-        """Set the hvac mode."""
-        if hvac_mode in (HVACMode.AUTO, HVACMode.HEAT):
-            await self.async_turn_on()
-        elif hvac_mode == HVACMode.OFF:
-            await self.async_turn_off()
+    def get_variables(self):
+        return [("STATUS", self.set_state)]
 
-    async def async_turn_off(self) -> None:
-        """Turn off."""
-        print("Turning off")
-        await asyncio.to_thread(self.ha_library.send, self.device, "TURN_OFF")
 
-    async def async_turn_on(self) -> None:
-        """Turn on."""
-        print("Turning on..")
-        await asyncio.to_thread(self.ha_library.send, self.device, "TURN_ON")
+class CCAN_MotionSensor(CCAN_BinarySensorEntity):
+    """Represent a block binary sensor entity."""
+
+    _attr_device_class = BinarySensorDeviceClass.MOTION
+
+    def add_listeners(self):
+        events = self.ha_library.get_symbolic_event(self.device, "NEW_MOTION_DETECTED")
+        for event in events:
+            self.coordinator.add_listening_event(event, self.set_state_on)
+
+        events = self.ha_library.get_symbolic_event(self.device, "MOTION_COMPLETED")
+        for event in events:
+            self.coordinator.add_listening_event(
+                event,
+                self.set_state_off,
+            )
+
+    def get_variables(self):
+        return [("MOTION_ACTIVE", self.set_state)]
+
+
+class CCAN_ButtonSensor(CCAN_BinarySensorEntity):
+    """Represent a block binary sensor entity."""
+
+    _attr_device_class = None  # BinarySensorDeviceClass
+
+    def add_listeners(self):
+        events = self.ha_library.get_symbolic_event(self.device, "PRESSED")
+        for event in events:
+            self.coordinator.add_listening_event(event, self.set_state_on)
+
+        events = self.ha_library.get_symbolic_event(self.device, "RELEASED")
+        for event in events:
+            self.coordinator.add_listening_event(event, self.set_state_off)
+
+    def get_variables(self):
+        return [("STATE", self.set_state)]

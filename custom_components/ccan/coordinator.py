@@ -238,33 +238,46 @@ class CCAN_Coordinator(DataUpdateCoordinator):
 
     def initialize_entity_state(self):
         """Trigger that all devices respond with their state."""
-        type_count = self.ha_library.get_number_of_device_types()
-        deadline = time.monotonic() + 30.0
-    
-        while self.initialize_count != type_count:
-            if self._stop_event.is_set() or time.monotonic() > deadline:
-                return
-            time.sleep(1)
+        # Kurz warten, bis async_setup_entry der Plattformen Entities registriert hat
+        deadline = time.monotonic() + 5.0
+        last_count = -1
+        while not self._stop_event.is_set() and time.monotonic() < deadline:
+            current_count = len(self._registered_entities)
+            if current_count > 0 and current_count == last_count:
+                break
+            last_count = current_count
+            time.sleep(0.25)
 
-        count = 0
+        entities = list(self._registered_entities)
+        _LOGGER.info("Initializing state for %d registered entities", len(entities))
+
         try:
-            for entity in list(self._registered_entities):
-                count +=1
+            for entity in entities:
                 if self._stop_event.is_set():
                     return
-    
-                for variable, method in entity.get_variables():
+
+                variables = entity.get_variables() or []
+                for variable, method in variables:
                     if self._stop_event.is_set():
                         return
-    
+
                     value = self._fetch_variable_with_retry(
                         entity.device, variable, timeout=1.0, retries=2
                     )
+                    _LOGGER.info(
+                        "Init %s (%s) = %r",
+                        getattr(entity, "unique_id", entity),
+                        variable,
+                        value,
+                    )
                     if value is not None:
-                        method(value)
+                        self.hass.loop.call_soon_threadsafe(method, value)
         finally:
             if not self._stop_event.is_set():
                 self.initialized = True
+                _LOGGER.info("All entities have been initialized.")
+
+
                 
     def _fetch_variable_with_retry(self, device, variable, timeout=1.0, retries=2):
         for attempt in range(retries + 1):
@@ -283,9 +296,7 @@ class CCAN_Coordinator(DataUpdateCoordinator):
     def update_automation_information(self):
         # string representation:
         time1 = datetime.now()
-        list_of_events = list(self._collected_listening_event_map.keys())
-        # print(list_of_events)
-        # binary representation (faster to)
+        list_of_events = list(self._collected_listening_event_map.keys())     
         list_of_binary_events = self.connector.resolve_event_list(list_of_events)
         time2 = datetime.now()
         _LOGGER.info(
@@ -327,8 +338,7 @@ class CCAN_Coordinator(DataUpdateCoordinator):
                         for my_method in my_methods:
                             my_method()
                     else:
-                        for my_method in my_methods:
-                            # print(f"Call {my_method} mit Parameter {parameters[0]}")
+                        for my_method in my_methods:                          
                             my_method(parameters[0])
 
             except CCAN_Error as ex:
