@@ -114,18 +114,6 @@ class CCAN_Light(CoordinatorEntity, LightEntity):
         self._brightness = None
         self._state = None
 
-        # coordinator.create_default_entity_id(
-        # "light",
-        # self.ha_library.get_device_parameter_value(self.device, "suggested_area"),
-        # self._name,
-        # )
-
-        # self._attr_entity_id = (
-        #    self.ha_library.get_device_parameter_value(self.device, "suggested_area")
-        #    + "."
-        #    + self._name
-        # )
-
         events = self.ha_library.get_symbolic_event(self.device, "ON")
         for event in events:
             self.coordinator.add_listening_event(

@@ -164,9 +164,6 @@ class CCAN_Temperature_Sensor(CCAN_Sensor):
         self._location = self.ha_library.get_device_parameter_value(
             self.device, "suggested_area"
         )
-        self._entity_id = coordinator.create_entity_name(
-            "sensor", self._location, self._name
-        )
 
         events = self.ha_library.get_symbolic_event(self.device, "CURRENT_TEMPERATURE")
         for event in events:
