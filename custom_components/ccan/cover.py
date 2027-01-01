@@ -80,16 +80,13 @@ class CCAN_Cover(CoverEntity):
         self._position = None
         self.coordinator = coordinator
         self.ha_library = coordinator.ha_library
-        self.device = device
-        self._entity_id = "cover." + self.device.get_name()
+        self.device = device       
 
         self._name = self.ha_library.get_device_parameter_value(device, "name")
         self._location = self.ha_library.get_device_parameter_value(
             self.device, "suggested_area"
         )
-        self._entity_id = coordinator.create_entity_name(
-            "cover", self._location, self._name
-        )
+   
 
         self.coordinator.add_listening_events(
             self.ha_library.get_symbolic_event(self.device, "OPENING"), self.set_opening
@@ -118,15 +115,6 @@ class CCAN_Cover(CoverEntity):
             self.set_cover_position,
         )
         self.coordinator.register_entity(self)
-
-    @property
-    def entity_id(self) -> str:
-        """Return the display name of this light."""
-        return self._entity_id
-
-    @entity_id.setter
-    def entity_id(self, new_entity_id):
-        self._entity_id = new_entity_id
 
     def get_variables(self):
         return [("POSITION", self.set_initial_cover_position)]

@@ -110,9 +110,7 @@ class CCAN_Light(CoordinatorEntity, LightEntity):
         self._location = self.ha_library.get_device_parameter_value(
             self.device, "suggested_area"
         )
-        self._entity_id = coordinator.create_entity_name(
-            "light", self._location, self._name
-        )
+      
         self._brightness = None
         self._state = None
 
@@ -182,15 +180,6 @@ class CCAN_Light(CoordinatorEntity, LightEntity):
     def name(self) -> str:
         """Return the display name of this light."""
         return self._name
-
-    @property
-    def entity_id(self) -> str:
-        """Return the display name of this light."""
-        return self._entity_id
-
-    @entity_id.setter
-    def entity_id(self, new_entity_id):
-        self._entity_id = new_entity_id
 
     # @property
     # def brightness(self):

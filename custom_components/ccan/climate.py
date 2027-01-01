@@ -115,10 +115,7 @@ class CCAN_Climate(ClimateEntity):
         self._location = self.ha_library.get_device_parameter_value(
             self.device, "suggested_area"
         )
-        self._entity_id = coordinator.create_entity_name(
-            "climate", self._location, self._name
-        )
-
+    
         # internal states:
         self._heating_control_on = None
         self._heating_is_active = None
