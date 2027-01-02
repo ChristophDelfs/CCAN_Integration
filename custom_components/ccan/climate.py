@@ -7,10 +7,7 @@ import asyncio
 # from ccm15 import CCM15DeviceState
 
 from homeassistant.const import (
-    ATTR_TEMPERATURE,
-    PRECISION_HALVES,
-    PRECISION_TENTHS,
-    PRECISION_WHOLE,
+    ATTR_TEMPERATURE,  
     UnitOfTemperature,
 )
 
@@ -71,19 +68,16 @@ async def async_setup_entry(
 class CCAN_Climate(ClimateEntity):
     """Climate device for CCAN based heating."""
 
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_has_entity_name = True
-    _attr_target_temperature_step = PRECISION_HALVES
-    _attr_hvac_modes = [
+    _attr_target_temperature_step = 0.5
+    _attr_hvac_modes = (
         HVACMode.OFF,
-        # HVACMode.HEAT,
-        #  HVACMode.COOL,
-        # HVACMode.DRY,
-        # HVACMode.FAN_ONLY,
         HVACMode.AUTO,
-    ]
-    _attr_fan_modes = [FAN_AUTO, FAN_LOW, FAN_MEDIUM, FAN_HIGH]
-    _attr_swing_modes = [SWING_OFF, SWING_ON]
+    )
+    _attr_fan_modes = (FAN_AUTO, FAN_LOW, FAN_MEDIUM, FAN_HIGH)
+    _attr_swing_modes = (SWING_OFF, SWING_ON)
+
     _attr_supported_features = (
         #
         #
@@ -94,9 +88,9 @@ class CCAN_Climate(ClimateEntity):
         | ClimateEntityFeature.TARGET_TEMPERATURE
         # | ClimateEntityFeature.TARGET_TEMPERATURE_RANGE
     )
-
-    _attr_target_temperature_low: float | None = None
-    _attr_target_temperature_high: float | None = None
+    
+    _attr_native_target_temperature_low: float | None = None
+    _attr_native_target_temperature_high: float | None = None
     _attr_name = None
     _attr_min_temp = 17
     _attr_max_temp = 26

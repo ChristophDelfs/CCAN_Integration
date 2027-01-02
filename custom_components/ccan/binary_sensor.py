@@ -152,7 +152,7 @@ class CCAN_BinarySensorEntity(BinarySensorEntity):
 
     def set_state(self, value) -> None:
         self._state = value
-        print(f"Binary Sensor  {self._name} : {self._state}")
+        _LOGGER.debug(f"Binary Sensor  {self._name} : {self._state}")
         self.schedule_update_ha_state()
 
     def set_state_on(self, **kwargs: Any) -> None:

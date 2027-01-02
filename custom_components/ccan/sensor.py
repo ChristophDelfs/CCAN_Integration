@@ -174,7 +174,7 @@ class CCAN_Temperature_Sensor(CCAN_Sensor):
     def update(self, value):
         if value > -100 and value < 100:
             self._value = round(value, 1)
-            print("new temperature received:", value)
+            _LOGGER.debug(f"New temperature received: {value}.")
             self.schedule_update_ha_state()
 
     def get_variables(self):
@@ -202,7 +202,7 @@ class CCAN_Voltage_Sensor(CCAN_Sensor):
     def update(self, value):
         if value > -100 and value < 100:
             self._value = round(value, 3)
-            print("new voltage received:", value)
+            _LOGGER.debug(f"New voltage received: {value}.")
             # self.schedule_update_ha_state()
 
     def get_variables(self):
