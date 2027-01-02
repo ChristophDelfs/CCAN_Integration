@@ -44,7 +44,7 @@ class TCP_Client:
     """
 
     # Hart kodierte Verbindungsdaten (vorerst):
-    SERVER_ADDRESS = "ccan-server" 
+    SERVER_ADDRESS = "192.168.2.1" 
     SERVER_PORT = 5000  # TODO: Platzhalter
 
     CONNECT_TIMEOUT = 2.0  # TCP-Verbindungsaufbau
